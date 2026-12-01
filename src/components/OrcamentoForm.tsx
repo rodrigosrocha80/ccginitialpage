@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
+import { trackOrcamentoEnviado } from '@/lib/analytics';
 import { buildWhatsAppUrl } from '@/lib/site';
 import { showToast } from '@/lib/toast';
 
@@ -230,6 +231,11 @@ export function OrcamentoForm({ initialEquipment = '', turnstileSiteKey = '' }: 
       setProtocolo(json.protocolo || '');
       setEmailSent(typeof json.emailSent === 'boolean' ? json.emailSent : null);
       setFeedback(feedbackMsg);
+
+      trackOrcamentoEnviado({
+        equipamento: equipamentoInteresse,
+        emailConfirmado: confirmedEmail,
+      });
 
       if (confirmedEmail) {
         showToast({
@@ -484,6 +490,8 @@ export function OrcamentoForm({ initialEquipment = '', turnstileSiteKey = '' }: 
           )}
           target="_blank"
           rel="noopener noreferrer"
+          data-wa-origin="formulario_orcamento"
+          data-wa-equipment={equipamentoInteresse || undefined}
           className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-ccg-green-800 bg-ccg-green-50 px-5 py-3 text-base font-bold text-ccg-green-900 transition-colors hover:bg-ccg-green-100"
         >
           Falar no WhatsApp

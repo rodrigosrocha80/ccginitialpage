@@ -215,5 +215,9 @@ const schemaOrg = {
     <CookieConsent ga4Id={ga4Id} clarityId={clarityId} />
     <ToastViewport client:load />
     <Analytics />
+    <script>
+      import { initWhatsAppClickTracking } from '@/lib/analytics';
+      initWhatsAppClickTracking();
+    </script>
   </body>
 </html>

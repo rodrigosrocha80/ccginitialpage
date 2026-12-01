@@ -169,6 +169,7 @@ export function EquipamentosCatalogo({ items, mode = 'home' }: EquipamentosCatal
                 href={buildWhatsAppUrl(`Olá! Procuro um equipamento específico (${query}) para locação.`)}
                 target="_blank"
                 rel="noopener noreferrer"
+                data-wa-origin="catalogo_busca_vazia"
                 className="inline-flex min-h-[44px] items-center rounded-lg bg-ccg-green-800 px-4 py-2 text-sm font-semibold text-white hover:bg-ccg-green-900"
               >
                 Consultar no WhatsApp
@@ -310,6 +311,8 @@ export function EquipamentosCatalogo({ items, mode = 'home' }: EquipamentosCatal
                           )}
                           target="_blank"
                           rel="noopener noreferrer"
+                          data-wa-origin="catalogo_card"
+                          data-wa-equipment={item.nome}
                           aria-label={`Cotar ${item.nome} pelo WhatsApp`}
                           title="Cotar via WhatsApp"
                           className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-ccg-green-800/30 bg-ccg-green-50 text-ccg-green-900 transition-colors hover:bg-ccg-green-100"

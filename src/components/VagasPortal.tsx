@@ -9,6 +9,7 @@ import {
   type Vaga,
 } from '@/lib/careersSchema';
 import { buildVagaShareData } from '@/lib/share';
+import { trackCandidaturaEnviada } from '@/lib/analytics';
 import { showToast } from '@/lib/toast';
 
 interface TurnstileApi {
@@ -458,6 +459,12 @@ export function VagasPortal({
       setProtocolo(json.protocolo || '');
       setEmailSent(typeof json.emailSent === 'boolean' ? json.emailSent : null);
       setFeedback(feedbackMsg);
+
+      trackCandidaturaEnviada({
+        vagaTitulo: selectedVaga?.titulo ?? null,
+        vagaArea: selectedVaga?.area ?? null,
+        emailConfirmado: confirmedEmail,
+      });
 
       if (confirmedEmail) {
         showToast({
