@@ -23,9 +23,19 @@ declare global {
 
 interface AdminLoginFormProps {
   turnstileSiteKey?: string;
+  eyebrow?: string;
+  title?: string;
+  description?: string;
+  buttonLabel?: string;
 }
 
-export function AdminLoginForm({ turnstileSiteKey = '' }: AdminLoginFormProps) {
+export function AdminLoginForm({
+  turnstileSiteKey = '',
+  eyebrow = 'Acesso Restrito — RH CCG',
+  title = 'Gestor de Vagas e Currículos',
+  description = 'Entre com suas credenciais administrativas para gerenciar vagas e baixar currículos.',
+  buttonLabel = 'Acessar Gestor de Vagas',
+}: AdminLoginFormProps) {
   const [user, setUser] = useState('');
   const [password, setPassword] = useState('');
   const [turnstileToken, setTurnstileToken] = useState('');
@@ -113,10 +123,19 @@ export function AdminLoginForm({ turnstileSiteKey = '' }: AdminLoginFormProps) {
           turnstileToken: turnstileToken || undefined,
         }),
       });
-      const json = (await res.json()) as { ok?: boolean; message?: string };
+      const json = (await res.json()) as {
+        ok?: boolean;
+        message?: string;
+        role?: 'admin' | 'comercial';
+        defaultRedirect?: string;
+      };
       if (!res.ok || !json.ok) {
         setError(json.message || 'Usuário ou senha inválidos.');
         resetTurnstile();
+        return;
+      }
+      if (json.role === 'comercial' && window.location.pathname.startsWith('/admin/vagas')) {
+        window.location.href = json.defaultRedirect || '/admin/seminovos';
         return;
       }
       window.location.reload();
@@ -132,13 +151,13 @@ export function AdminLoginForm({ turnstileSiteKey = '' }: AdminLoginFormProps) {
     <div className="mx-auto max-w-md rounded-2xl border border-border-subtle bg-white p-6 shadow-sm sm:p-8">
       <div className="border-b border-border-subtle pb-4">
         <p className="text-xs font-bold uppercase tracking-wider text-ccg-green-800">
-          Acesso Restrito — RH CCG
+          {eyebrow}
         </p>
         <h2 className="mt-1 font-display text-2xl font-extrabold text-ink-primary">
-          Gestor de Vagas e Currículos
+          {title}
         </h2>
         <p className="mt-1 text-sm text-ink-secondary">
-          Entre com suas credenciais administrativas para gerenciar vagas e baixar currículos.
+          {description}
         </p>
       </div>
 
@@ -186,7 +205,7 @@ export function AdminLoginForm({ turnstileSiteKey = '' }: AdminLoginFormProps) {
           disabled={submitting}
           className="min-h-[46px] w-full cursor-pointer rounded-xl bg-ccg-green-800 px-5 text-base font-bold text-white transition-colors hover:bg-ccg-green-900 disabled:opacity-60"
         >
-          {submitting ? 'Entrando...' : 'Acessar Gestor de Vagas'}
+          {submitting ? 'Entrando...' : buttonLabel}
         </button>
       </form>
     </div>

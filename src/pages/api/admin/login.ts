@@ -79,9 +79,14 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     );
   }
 
-  const cookie = createSessionCookieHeader(user, request);
+  const cookie = createSessionCookieHeader(result.user, result.role, request);
   return jsonResponse(
-    { ok: true, user },
+    {
+      ok: true,
+      user: result.user,
+      role: result.role,
+      defaultRedirect: result.role === 'comercial' ? '/admin/seminovos' : '/admin/vagas',
+    },
     200,
     {
       'Cache-Control': 'private, no-store',

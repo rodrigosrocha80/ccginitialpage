@@ -77,3 +77,28 @@ CREATE TABLE IF NOT EXISTS orcamentos (
 CREATE INDEX IF NOT EXISTS idx_orcamentos_created_at ON orcamentos(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_orcamentos_crm_sync_status ON orcamentos(crm_sync_status);
 CREATE INDEX IF NOT EXISTS idx_orcamentos_status ON orcamentos(status);
+
+CREATE TABLE IF NOT EXISTS seminovos (
+  id UUID PRIMARY KEY,
+  slug TEXT UNIQUE NOT NULL,
+  titulo TEXT NOT NULL,
+  categoria TEXT NOT NULL,
+  marca TEXT NOT NULL,
+  modelo TEXT NOT NULL,
+  ano_fabricacao INTEGER NOT NULL,
+  horimetro_km TEXT,
+  localidade TEXT NOT NULL,
+  preco TEXT,
+  condicao TEXT NOT NULL DEFAULT 'Revisado',
+  resumo TEXT NOT NULL,
+  descricao TEXT NOT NULL,
+  especificacoes TEXT,
+  fotos JSONB NOT NULL DEFAULT '[]'::jsonb,
+  status TEXT NOT NULL DEFAULT 'disponivel',
+  destaque BOOLEAN NOT NULL DEFAULT false,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_seminovos_status ON seminovos(status);
+CREATE INDEX IF NOT EXISTS idx_seminovos_created_at ON seminovos(created_at DESC);

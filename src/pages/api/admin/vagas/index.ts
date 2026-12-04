@@ -7,7 +7,7 @@ import { jsonResponse, readJsonBody, verifySameOrigin } from '@/lib/security';
 export const prerender = false;
 
 export const GET: APIRoute = async ({ request }) => {
-  const auth = requireAdmin(request);
+  const auth = requireAdmin(request, 'vagas');
   if (auth instanceof Response) return auth;
 
   try {
@@ -32,7 +32,7 @@ export const POST: APIRoute = async ({ request }) => {
     );
   }
 
-  const auth = requireAdmin(request);
+  const auth = requireAdmin(request, 'vagas');
   if (auth instanceof Response) return auth;
 
   const bodyResult = await readJsonBody(request, 65_536);

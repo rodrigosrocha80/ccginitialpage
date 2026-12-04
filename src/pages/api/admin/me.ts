@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { getAdminSession } from '@/lib/adminAuth';
+import { getAdminSession, hasPermission } from '@/lib/adminAuth';
 import { isPostgresConfigured, isUsingLocalFallback } from '@/lib/careersDb';
 import { getMailerSummary, isMailerConfigured } from '@/lib/mailer';
 import { isVercelBlobConfigured } from '@/lib/resumeStorage';
@@ -26,6 +26,11 @@ export const GET: APIRoute = async ({ request }) => {
       ok: true,
       authenticated: true,
       user: session.user,
+      role: session.role,
+      permissions: {
+        vagas: hasPermission(session.role, 'vagas'),
+        seminovos: hasPermission(session.role, 'seminovos'),
+      },
       environment: {
         postgresConfigured: isPostgresConfigured(),
         blobConfigured: isVercelBlobConfigured(),

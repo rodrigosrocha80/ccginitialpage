@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { getAdminSession } from '@/lib/adminAuth';
+import { requireAdmin } from '@/lib/adminAuth';
 import {
   escapeHtml,
   getMailerSummary,
@@ -30,14 +30,8 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     );
   }
 
-  const session = getAdminSession(request);
-  if (!session) {
-    return jsonResponse(
-      { ok: false, message: 'Sessão administrativa expirada ou não autenticada.' },
-      401,
-      NO_STORE_HEADERS
-    );
-  }
+  const session = requireAdmin(request, 'vagas');
+  if (session instanceof Response) return session;
 
   const ip = getClientIp(request, clientAddress);
   const limit = await checkRateLimit({

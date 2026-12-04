@@ -3,12 +3,17 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import PageHero from '@/components/PageHero.astro';
 import { AdminLoginForm } from '@/components/AdminLoginForm';
 import { AdminVagasManager } from '@/components/AdminVagasManager';
-import { getAdminSession } from '@/lib/adminAuth';
+import { getAdminSession, hasPermission } from '@/lib/adminAuth';
 
 export const prerender = false;
 
 const session = getAdminSession(Astro.request);
+const canAccessVagas = Boolean(session && hasPermission(session.role, 'vagas'));
 const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
+
+if (session && !canAccessVagas) {
+  Astro.response.status = 403;
+}
 
 Astro.response.headers.set('Cache-Control', 'private, no-store');
 Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
@@ -27,8 +32,42 @@ Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
 
   <section class="py-10 sm:py-14">
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-      {session ? (
+      {session && canAccessVagas ? (
         <AdminVagasManager client:load initialUser={session.user} />
+      ) : session && !canAccessVagas ? (
+        <div class="mx-auto max-w-lg rounded-2xl border border-amber-300 bg-white p-6 shadow-sm sm:p-8">
+          <p class="text-xs font-bold uppercase tracking-wider text-amber-800">
+            Acesso Restrito • Permissão Insuficiente
+          </p>
+          <h2 class="mt-1 font-display text-2xl font-extrabold text-ink-primary">
+            Módulo exclusivo do RH / Administrador
+          </h2>
+          <p class="mt-2 text-sm leading-relaxed text-ink-secondary">
+            Você está autenticado como <strong>{session.user}</strong> (perfil Comercial), que tem
+            acesso somente à gestão de <strong>Seminovos</strong>.
+          </p>
+          <div class="mt-6 flex flex-wrap gap-3">
+            <a
+              href="/admin/seminovos"
+              class="inline-flex min-h-[44px] items-center rounded-xl bg-ccg-green-800 px-5 text-sm font-bold text-white hover:bg-ccg-green-900"
+            >
+              Ir para Gestor de Seminovos &rarr;
+            </a>
+            <button
+              id="admin-forbidden-logout"
+              type="button"
+              class="inline-flex min-h-[44px] cursor-pointer items-center rounded-xl border border-red-200 bg-red-50 px-4 text-sm font-semibold text-red-800 hover:bg-red-100"
+            >
+              Sair e trocar de usuário
+            </button>
+          </div>
+          <script>
+            document.getElementById('admin-forbidden-logout')?.addEventListener('click', async () => {
+              await fetch('/api/admin/logout', { method: 'POST' });
+              window.location.reload();
+            });
+          </script>
+        </div>
       ) : (
         <AdminLoginForm client:load turnstileSiteKey={turnstileSiteKey} />
       )}

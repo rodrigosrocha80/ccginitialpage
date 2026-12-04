@@ -57,6 +57,7 @@ export function OrcamentoForm({ initialEquipment = '', turnstileSiteKey = '' }: 
   const [email, setEmail] = useState('');
   const [mensagem, setMensagem] = useState('');
   const [equipamentoInteresse, setEquipamentoInteresse] = useState(initialEquipment);
+  const [contactIntent, setContactIntent] = useState<'locacao' | 'venda'>('locacao');
   const [consentimentoLgpd, setConsentimentoLgpd] = useState(false);
   const [website, setWebsite] = useState(''); // honeypot
   const [turnstileToken, setTurnstileToken] = useState('');
@@ -130,19 +131,31 @@ export function OrcamentoForm({ initialEquipment = '', turnstileSiteKey = '' }: 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const eqParam = params.get('equipamento');
+    const tipoParam = params.get('tipo') === 'venda' ? 'venda' : 'locacao';
     if (eqParam) {
       setEquipamentoInteresse(eqParam);
+      setContactIntent(tipoParam);
       setMensagem((prev) =>
-        prev ? prev : `Gostaria de solicitar orçamento para locação de: ${eqParam}.`
+        prev
+          ? prev
+          : tipoParam === 'venda'
+            ? `Gostaria de mais informações e proposta comercial para compra do equipamento seminovo: ${eqParam}.`
+            : `Gostaria de solicitar orçamento para locação de: ${eqParam}.`
       );
     }
 
     const onSelectEquipment = (e: Event) => {
-      const custom = e as CustomEvent<{ equipment?: string }>;
+      const custom = e as CustomEvent<{ equipment?: string; intent?: 'locacao' | 'venda' }>;
       const eq = custom.detail?.equipment;
       if (!eq) return;
+      const intent = custom.detail?.intent === 'venda' ? 'venda' : 'locacao';
       setEquipamentoInteresse(eq);
-      setMensagem(`Gostaria de solicitar orçamento para locação de: ${eq}.\nLocal da obra / Prazo estimado: `);
+      setContactIntent(intent);
+      setMensagem(
+        intent === 'venda'
+          ? `Gostaria de falar com o vendedor sobre o equipamento seminovo à venda: ${eq}.\nCidade / Forma de pagamento ou visita: `
+          : `Gostaria de solicitar orçamento para locação de: ${eq}.\nLocal da obra / Prazo estimado: `
+      );
     };
 
     window.addEventListener('ccg:select-equipment', onSelectEquipment);
@@ -262,6 +275,7 @@ export function OrcamentoForm({ initialEquipment = '', turnstileSiteKey = '' }: 
       setEmail('');
       setMensagem('');
       setEquipamentoInteresse('');
+      setContactIntent('locacao');
       setConsentimentoLgpd(false);
       resetTurnstile();
     } catch {
@@ -301,7 +315,10 @@ export function OrcamentoForm({ initialEquipment = '', turnstileSiteKey = '' }: 
           </span>
           <button
             type="button"
-            onClick={() => setEquipamentoInteresse('')}
+            onClick={() => {
+              setEquipamentoInteresse('');
+              setContactIntent('locacao');
+            }}
             className="min-h-[32px] cursor-pointer px-2 text-xs font-semibold text-ccg-green-800 hover:underline"
           >
             Remover
@@ -485,7 +502,9 @@ export function OrcamentoForm({ initialEquipment = '', turnstileSiteKey = '' }: 
         <a
           href={buildWhatsAppUrl(
             equipamentoInteresse
-              ? `Olá! Quero cotar ${equipamentoInteresse} com a CCG Locações.`
+              ? contactIntent === 'venda'
+                ? `Olá! Tenho interesse na compra do equipamento seminovo: ${equipamentoInteresse}.`
+                : `Olá! Quero cotar ${equipamentoInteresse} com a CCG Locações.`
               : undefined
           )}
           target="_blank"

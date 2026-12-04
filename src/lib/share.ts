@@ -1,4 +1,5 @@
 import { SITE } from './site';
+import { formatSeminovoPreco } from './seminovosSchema';
 
 export interface SharePayload {
   path: string;
@@ -92,5 +93,22 @@ export function buildVagaShareData(vaga: {
     path: `/trabalhe-conosco?vaga=${encodeURIComponent(vaga.slug)}`,
     title: `Vaga: ${vaga.titulo} — ${vaga.localidade} | ${SITE.brandShort}`,
     text: `Vaga aberta na ${SITE.brandShort}: ${vaga.titulo} (${vaga.localidade} • ${vaga.tipoContrato} • ${vaga.modalidade}). Confira os detalhes e candidate-se:`,
+  };
+}
+
+export function buildSeminovoShareData(item: {
+  slug: string;
+  titulo: string;
+  marca: string;
+  modelo: string;
+  anoFabricacao: number;
+  preco?: string | null;
+}): SharePayload {
+  const formattedPreco = formatSeminovoPreco(item.preco);
+  const precoSuffix = formattedPreco ? ` • ${formattedPreco}` : '';
+  return {
+    path: `/equipamentos/seminovos?item=${encodeURIComponent(item.slug)}`,
+    title: `Seminovo à Venda: ${item.titulo} | ${SITE.brandShort}`,
+    text: `Equipamento seminovo à venda na ${SITE.brandShort}: ${item.titulo} (${item.marca} ${item.modelo}, ${item.anoFabricacao}${precoSuffix}). Confira fotos e ficha completa:`,
   };
 }

@@ -434,6 +434,21 @@ export function AdminVagasManager({ initialUser = '' }: { initialUser?: string }
           <h2 className="font-display text-2xl font-extrabold text-ink-primary">
             Gestor de Vagas &amp; Captação de Currículos
           </h2>
+          <div className="mt-2.5 flex flex-wrap gap-2">
+            <a
+              href="/admin/vagas"
+              aria-current="page"
+              className="inline-flex min-h-[34px] items-center rounded-lg bg-ccg-green-800 px-3 text-xs font-bold text-white"
+            >
+              Vagas e Currículos
+            </a>
+            <a
+              href="/admin/seminovos"
+              className="inline-flex min-h-[34px] items-center rounded-lg border border-border-subtle bg-surface-canvas px-3 text-xs font-semibold text-ink-secondary hover:bg-ccg-green-50 hover:text-ccg-green-900"
+            >
+              Gestor de Seminovos
+            </a>
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
           <a

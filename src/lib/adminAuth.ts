@@ -5,8 +5,24 @@ export const ADMIN_COOKIE_NAME = 'ccg_admin_session';
 const SESSION_TTL_SECONDS = 60 * 60 * 12; // 12 horas
 let _warnedMissingSessionSecret = false;
 
+export type AdminRole = 'admin' | 'comercial';
+export type AdminPermission = 'vagas' | 'seminovos';
+
+export interface AdminAccountConfig {
+  user: string;
+  password: string;
+  role: AdminRole;
+  isConfigured: boolean;
+}
+
 export function isProdEnvironment(): boolean {
   return Boolean(import.meta.env.PROD || process.env.NODE_ENV === 'production');
+}
+
+export function hasPermission(role: AdminRole, permission: AdminPermission): boolean {
+  if (role === 'admin') return true;
+  if (role === 'comercial') return permission === 'seminovos';
+  return false;
 }
 
 export function getAdminConfig() {
@@ -14,6 +30,26 @@ export function getAdminConfig() {
   const configuredPassword = getEnv('ADMIN_PASSWORD')?.trim();
   const isDevFallbackPassword = !configuredPassword && !isProdEnvironment();
   const password = configuredPassword || (isDevFallbackPassword ? 'ccg-admin-dev' : '');
+
+  const comercialUser = (getEnv('COMERCIAL_USER') || 'comercial').trim();
+  const configuredComercialPassword = getEnv('COMERCIAL_PASSWORD')?.trim();
+  const comercialPassword = configuredComercialPassword || 'Ccg@2026';
+
+  const accounts: AdminAccountConfig[] = [
+    {
+      user,
+      password,
+      role: 'admin',
+      isConfigured: Boolean(password),
+    },
+    {
+      user: comercialUser,
+      password: comercialPassword,
+      role: 'comercial',
+      isConfigured: Boolean(comercialUser && comercialPassword),
+    },
+  ];
+
   const configuredSecret = getEnv('ADMIN_SESSION_SECRET')?.trim();
 
   if (isProdEnvironment() && !configuredSecret && !_warnedMissingSessionSecret) {
@@ -23,16 +59,20 @@ export function getAdminConfig() {
     );
   }
 
+  const fallbackSeed = password || comercialPassword;
   const secret =
     configuredSecret ||
-    (password ? createHmac('sha256', 'ccg-vagas-session-salt').update(password).digest('hex') : '');
+    (fallbackSeed
+      ? createHmac('sha256', 'ccg-vagas-session-salt').update(fallbackSeed).digest('hex')
+      : '');
 
   return {
     user,
     password,
     secret,
-    isConfigured: Boolean(password),
+    isConfigured: accounts.some((a) => a.isConfigured),
     isDevFallbackPassword,
+    accounts,
   };
 }
 
@@ -42,10 +82,10 @@ function safeEqual(a: string, b: string): boolean {
   return timingSafeEqual(digestA, digestB);
 }
 
-export function verifyAdminCredentials(user: string, password: string): {
-  ok: boolean;
-  reason?: string;
-} {
+export function verifyAdminCredentials(
+  user: string,
+  password: string
+): { ok: true; user: string; role: AdminRole } | { ok: false; reason: string } {
   const cfg = getAdminConfig();
   if (!cfg.isConfigured) {
     return {
@@ -53,16 +93,23 @@ export function verifyAdminCredentials(user: string, password: string): {
       reason: 'Autenticação administrativa indisponível neste ambiente.',
     };
   }
-  const validUser = safeEqual(user.trim(), cfg.user);
-  const validPass = safeEqual(password, cfg.password);
-  if (!validUser || !validPass) {
-    return { ok: false, reason: 'Usuário ou senha inválidos.' };
+
+  const trimmedUser = user.trim();
+  for (const acc of cfg.accounts) {
+    if (!acc.isConfigured) continue;
+    const validUser = safeEqual(trimmedUser, acc.user);
+    const validPass = safeEqual(password, acc.password);
+    if (validUser && validPass) {
+      return { ok: true, user: acc.user, role: acc.role };
+    }
   }
-  return { ok: true };
+
+  return { ok: false, reason: 'Usuário ou senha inválidos.' };
 }
 
 interface SessionPayload {
   sub: string;
+  role?: AdminRole;
   exp: number;
   jti: string;
 }
@@ -71,13 +118,14 @@ function signPayload(payloadB64: string, secret: string): string {
   return createHmac('sha256', secret).update(payloadB64).digest('base64url');
 }
 
-export function createSessionToken(username: string): string {
+export function createSessionToken(username: string, role: AdminRole = 'admin'): string {
   const cfg = getAdminConfig();
   if (!cfg.secret) {
     throw new Error('Configuração de sessão administrativa ausente.');
   }
   const payload: SessionPayload = {
     sub: username,
+    role,
     exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS,
     jti: randomUUID(),
   };
@@ -86,7 +134,9 @@ export function createSessionToken(username: string): string {
   return `${payloadB64}.${sig}`;
 }
 
-export function verifySessionToken(token: string | undefined): SessionPayload | null {
+export function verifySessionToken(
+  token: string | undefined
+): { sub: string; role: AdminRole; exp: number; jti: string } | null {
   if (!token) return null;
   const cfg = getAdminConfig();
   if (!cfg.secret || !cfg.isConfigured) return null;
@@ -104,9 +154,28 @@ export function verifySessionToken(token: string | undefined): SessionPayload | 
     if (!parsed.sub || typeof parsed.exp !== 'number' || typeof parsed.jti !== 'string') {
       return null;
     }
-    if (!safeEqual(parsed.sub, cfg.user)) return null;
     if (parsed.exp < Math.floor(Date.now() / 1000)) return null;
-    return parsed;
+
+    const matchedAccount = cfg.accounts.find(
+      (acc) => acc.isConfigured && safeEqual(parsed.sub, acc.user)
+    );
+    if (!matchedAccount) return null;
+
+    // Tokens legados sem `role` só são aceitos para a conta admin principal
+    const tokenRole: AdminRole | undefined = parsed.role;
+    if (tokenRole !== undefined && tokenRole !== matchedAccount.role) {
+      return null;
+    }
+    if (tokenRole === undefined && matchedAccount.role !== 'admin') {
+      return null;
+    }
+
+    return {
+      sub: matchedAccount.user,
+      role: matchedAccount.role,
+      exp: parsed.exp,
+      jti: parsed.jti,
+    };
   } catch {
     return null;
   }
@@ -131,16 +200,20 @@ export function parseCookieHeader(cookieHeader: string | null): Record<string, s
   return cookies;
 }
 
-export function getAdminSession(request: Request): { user: string } | null {
+export function getAdminSession(request: Request): { user: string; role: AdminRole } | null {
   const cookies = parseCookieHeader(request.headers.get('cookie'));
   const token = cookies[ADMIN_COOKIE_NAME];
   const payload = verifySessionToken(token);
   if (!payload) return null;
-  return { user: payload.sub };
+  return { user: payload.sub, role: payload.role };
 }
 
-export function createSessionCookieHeader(username: string, request: Request): string {
-  const token = createSessionToken(username);
+export function createSessionCookieHeader(
+  username: string,
+  role: AdminRole,
+  request: Request
+): string {
+  const token = createSessionToken(username, role);
   const url = new URL(request.url);
   const isSecure = url.protocol === 'https:' || isProdEnvironment();
   const attrs = [
@@ -168,7 +241,10 @@ export function clearSessionCookieHeader(request: Request): string {
   return attrs.join('; ');
 }
 
-export function requireAdmin(request: Request): { user: string } | Response {
+export function requireAdmin(
+  request: Request,
+  requiredPermission: AdminPermission = 'vagas'
+): { user: string; role: AdminRole } | Response {
   const session = getAdminSession(request);
   if (!session) {
     return new Response(
@@ -182,5 +258,22 @@ export function requireAdmin(request: Request): { user: string } | Response {
       }
     );
   }
+
+  if (!hasPermission(session.role, requiredPermission)) {
+    return new Response(
+      JSON.stringify({
+        ok: false,
+        message: 'Acesso negado. Seu usuário não possui permissão para este módulo.',
+      }),
+      {
+        status: 403,
+        headers: {
+          'Content-Type': 'application/json',
+          'Cache-Control': 'private, no-store',
+        },
+      }
+    );
+  }
+
   return session;
 }

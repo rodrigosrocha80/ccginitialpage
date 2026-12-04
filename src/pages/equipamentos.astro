@@ -2,6 +2,7 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import PageHero from '@/components/PageHero.astro';
 import { EquipamentosCatalogo } from '@/components/EquipamentosCatalogo';
+import { SeminovosCatalogo } from '@/components/SeminovosCatalogo';
 import { loadEquipamentosView } from '@/lib/equipamentosView';
 import { EQUIPMENT_CATEGORIES, buildServiceCatalogSchema } from '@/lib/seo';
 import { SITE, buildWhatsAppUrl } from '@/lib/site';
@@ -44,8 +45,14 @@ const extraSchema = [
   >
     <div class="mt-6 flex flex-wrap gap-2 text-xs">
       <a
-        href="/locacao-linha-amarela"
+        href="/equipamentos/seminovos"
         class="rounded-lg border border-ccg-yellow-400 bg-ccg-yellow-400 px-3 py-1.5 font-extrabold text-ink-primary hover:bg-ccg-yellow-500"
+      >
+        Seminovos à Venda
+      </a>
+      <a
+        href="/locacao-linha-amarela"
+        class="rounded-lg border border-ccg-yellow-400/50 bg-ccg-yellow-400/15 px-3 py-1.5 font-bold text-ccg-yellow-400 hover:bg-ccg-yellow-400/25"
       >
         Linha Amarela
       </a>
@@ -74,6 +81,10 @@ const extraSchema = [
 
   <section class="py-12 sm:py-16">
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div id="seminovos" class="mb-10">
+        <SeminovosCatalogo client:load mode="embedded" />
+      </div>
+
       <EquipamentosCatalogo client:load items={equipamentos} mode="full" />
 
       <div class="mt-12 flex flex-col items-start justify-between gap-4 rounded-2xl bg-ccg-forest p-8 text-white sm:flex-row sm:items-center">

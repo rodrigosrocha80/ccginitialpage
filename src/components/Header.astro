@@ -74,18 +74,34 @@ const navLinks = [
 
     <nav aria-label="Navegação principal" class="hidden items-center gap-1 lg:flex">
       {navLinks.map((link) => {
-        const isActive = currentPath === link.href;
+        const isEquipamentos = link.href === '/equipamentos';
+        const isActive = isEquipamentos
+          ? currentPath === '/equipamentos' || currentPath.startsWith('/equipamentos/')
+          : currentPath === link.href;
         return (
           <a
             href={link.href}
             aria-current={isActive ? 'page' : undefined}
-            class={`inline-flex min-h-[44px] items-center rounded-lg px-3.5 text-sm font-semibold transition-colors ${
+            data-nav-equipamentos={isEquipamentos ? 'true' : undefined}
+            class={`relative inline-flex min-h-[44px] items-center rounded-lg px-3.5 text-sm font-semibold transition-colors ${
               isActive
                 ? 'bg-ccg-green-50 text-ccg-green-900'
                 : 'text-ink-secondary hover:bg-surface-muted hover:text-ccg-green-900'
             }`}
           >
-            {link.label}
+            <span>{link.label}</span>
+            {isEquipamentos && (
+              <span
+                data-seminovos-badge-desktop
+                hidden
+                class="pointer-events-none absolute -right-1.5 -top-1 hidden items-center gap-1 rounded-full bg-ccg-yellow-400 px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-ink-primary shadow-xs ring-2 ring-white"
+              >
+                <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-ccg-green-800" aria-hidden="true"></span>
+                <span>
+                  <span data-seminovos-count-desktop>0</span> à venda
+                </span>
+              </span>
+            )}
           </a>
         );
       })}
@@ -121,14 +137,43 @@ const navLinks = [
     class="border-t border-border-subtle bg-white px-4 pb-5 pt-3 shadow-lg lg:hidden"
   >
     <nav aria-label="Navegação mobile" class="flex flex-col gap-1">
-      {navLinks.map((link) => (
-        <a
-          href={link.href}
-          class="flex min-h-[44px] items-center rounded-lg px-3 text-base font-semibold text-ink-primary hover:bg-ccg-green-50 hover:text-ccg-green-900"
-        >
-          {link.label}
-        </a>
-      ))}
+      {navLinks.map((link) => {
+        const isEquipamentos = link.href === '/equipamentos';
+        return (
+          <>
+            <a
+              href={link.href}
+              class="flex min-h-[44px] items-center justify-between gap-2 rounded-lg px-3 text-base font-semibold text-ink-primary hover:bg-ccg-green-50 hover:text-ccg-green-900"
+            >
+              <span>{link.label}</span>
+              {isEquipamentos && (
+                <span
+                  data-seminovos-badge-mobile
+                  hidden
+                  class="hidden items-center gap-1 rounded-full bg-ccg-yellow-400 px-2.5 py-0.5 text-[11px] font-extrabold text-ink-primary"
+                >
+                  <span data-seminovos-count-mobile>0</span> seminovo(s) à venda
+                </span>
+              )}
+            </a>
+            {isEquipamentos && (
+              <a
+                href="/equipamentos/seminovos"
+                class="flex min-h-[40px] items-center justify-between gap-2 rounded-lg pl-7 pr-3 text-sm font-semibold text-ccg-green-900 hover:bg-ccg-green-50"
+              >
+                <span>&bull; Seminovos à Venda</span>
+                <span
+                  data-seminovos-badge-mobile-sub
+                  hidden
+                  class="hidden items-center rounded-full bg-ccg-yellow-400 px-2 py-0.5 text-[10px] font-extrabold text-ink-primary"
+                >
+                  <span data-seminovos-count-mobile-sub>0</span>
+                </span>
+              </a>
+            )}
+          </>
+        );
+      })}
       <a
         href="/contato"
         class="flex min-h-[44px] items-center rounded-lg px-3 text-base font-semibold text-ink-primary hover:bg-ccg-green-50 hover:text-ccg-green-900"
@@ -173,4 +218,52 @@ const navLinks = [
       if (e.key === 'Escape' && !drawer.hidden) closeMenu();
     });
   }
+
+  const syncSeminovosBadge = async () => {
+    try {
+      const res = await fetch('/api/seminovos/count', { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = (await res.json()) as { ok?: boolean; count?: number };
+      const count = Number(data?.count ?? 0);
+      if (!data?.ok || !Number.isFinite(count) || count <= 0) return;
+
+      const desktopBadge = document.querySelector<HTMLElement>('[data-seminovos-badge-desktop]');
+      const desktopCount = document.querySelector<HTMLElement>('[data-seminovos-count-desktop]');
+      const mobileBadge = document.querySelector<HTMLElement>('[data-seminovos-badge-mobile]');
+      const mobileCount = document.querySelector<HTMLElement>('[data-seminovos-count-mobile]');
+      const mobileSubBadge = document.querySelector<HTMLElement>('[data-seminovos-badge-mobile-sub]');
+      const mobileSubCount = document.querySelector<HTMLElement>('[data-seminovos-count-mobile-sub]');
+      const equipLink = document.querySelector<HTMLAnchorElement>('[data-nav-equipamentos]');
+
+      if (desktopBadge && desktopCount) {
+        desktopCount.textContent = String(count);
+        desktopBadge.hidden = false;
+        desktopBadge.classList.remove('hidden');
+        desktopBadge.classList.add('inline-flex');
+      }
+      if (mobileBadge && mobileCount) {
+        mobileCount.textContent = String(count);
+        mobileBadge.hidden = false;
+        mobileBadge.classList.remove('hidden');
+        mobileBadge.classList.add('inline-flex');
+      }
+      if (mobileSubBadge && mobileSubCount) {
+        mobileSubCount.textContent = String(count);
+        mobileSubBadge.hidden = false;
+        mobileSubBadge.classList.remove('hidden');
+        mobileSubBadge.classList.add('inline-flex');
+      }
+      if (equipLink) {
+        const labelText =
+          count === 1
+            ? 'Equipamentos — 1 equipamento seminovo à venda'
+            : `Equipamentos — ${count} equipamentos seminovos à venda`;
+        equipLink.title = labelText;
+        equipLink.setAttribute('aria-label', labelText);
+      }
+    } catch {
+      // Falha silenciosa: não interrompe navegação caso o endpoint esteja indisponível
+    }
+  };
+  void syncSeminovosBadge();
 </script>

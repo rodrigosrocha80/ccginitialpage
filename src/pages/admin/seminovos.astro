@@ -1,0 +1,65 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHero from '@/components/PageHero.astro';
+import { AdminLoginForm } from '@/components/AdminLoginForm';
+import { AdminSeminovosManager } from '@/components/AdminSeminovosManager';
+import { getAdminSession, isProdEnvironment } from '@/lib/adminAuth';
+import {
+  getBlobAccessMode,
+  getVercelBlobUploadProtocol,
+  isVercelBlobConfigured,
+} from '@/lib/resumeStorage';
+
+export const prerender = false;
+
+const session = getAdminSession(Astro.request);
+const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
+
+const uploadMode = isVercelBlobConfigured()
+  ? getVercelBlobUploadProtocol() === 'presigned'
+    ? 'vercel_blob_presigned'
+    : 'vercel_blob'
+  : isProdEnvironment()
+    ? 'unconfigured'
+    : 'local';
+
+const blobAccess = getBlobAccessMode();
+
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+---
+
+<BaseLayout
+  title="Gestor de Seminovos à Venda | Área Administrativa — CCG Locações"
+  description="Painel administrativo para cadastro de equipamentos seminovos à venda com galeria de até 6 fotos da CCG Construções e Locações."
+  noindex={true}
+>
+  <PageHero
+    eyebrow="Área Restrita • Frota Seminova"
+    title="Gestor de Seminovos à Venda"
+    description="Cadastre equipamentos disponíveis para venda com até 6 fotos e gerencie o selo de notificação exibido no menu Equipamentos."
+  />
+
+  <section class="py-10 sm:py-14">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      {session ? (
+        <AdminSeminovosManager
+          client:load
+          initialUser={session.user}
+          initialRole={session.role}
+          uploadMode={uploadMode}
+          blobAccess={blobAccess}
+        />
+      ) : (
+        <AdminLoginForm
+          client:load
+          turnstileSiteKey={turnstileSiteKey}
+          eyebrow="Acesso Restrito — Frota Seminova CCG"
+          title="Gestor de Seminovos à Venda"
+          description="Entre com suas credenciais administrativas para cadastrar equipamentos à venda e gerenciar fotos."
+          buttonLabel="Acessar Gestor de Seminovos"
+        />
+      )}
+    </div>
+  </section>
+</BaseLayout>

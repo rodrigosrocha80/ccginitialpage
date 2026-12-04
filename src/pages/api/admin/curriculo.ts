@@ -8,7 +8,7 @@ import { isValidUuid, sanitizeHeaderValue } from '@/lib/security';
 export const prerender = false;
 
 export const GET: APIRoute = async ({ request }) => {
-  const auth = requireAdmin(request);
+  const auth = requireAdmin(request, 'vagas');
   if (auth instanceof Response) return auth;
 
   const url = new URL(request.url);

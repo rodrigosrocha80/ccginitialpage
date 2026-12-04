@@ -1,0 +1,154 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHero from '@/components/PageHero.astro';
+import { SeminovosCatalogo } from '@/components/SeminovosCatalogo';
+import { OrcamentoForm } from '@/components/OrcamentoForm';
+import { listPublicSeminovos } from '@/lib/seminovosDb';
+import { buildSeminovoPhotoSrc, type Seminovo } from '@/lib/seminovosSchema';
+import { SITE, buildWhatsAppUrl } from '@/lib/site';
+
+export const prerender = false;
+
+let initialSeminovos: Seminovo[] = [];
+try {
+  initialSeminovos = await listPublicSeminovos();
+} catch (err) {
+  console.error('[equipamentos/seminovos] Erro ao carregar seminovos no SSR:', err);
+}
+
+const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
+const sharedSlug = Astro.url.searchParams.get('item')?.trim() || '';
+const sharedItem = sharedSlug
+  ? initialSeminovos.find((s) => s.slug === sharedSlug || s.id === sharedSlug)
+  : undefined;
+
+const pageTitle = sharedItem
+  ? `Seminovo à Venda: ${sharedItem.titulo} (${sharedItem.anoFabricacao}) | CCG Locações`
+  : 'Equipamentos Seminovos à Venda | CCG Locações';
+
+const pageDescription = sharedItem
+  ? `${sharedItem.marca} ${sharedItem.modelo} (${sharedItem.anoFabricacao}) • ${sharedItem.localidade}. ${sharedItem.resumo}`
+  : 'Confira os equipamentos seminovos da frota CCG disponíveis para venda, com fotos reais, procedência garantida e atendimento direto com nossa equipe comercial.';
+
+const pageOgUrl = sharedItem
+  ? `/equipamentos/seminovos?item=${encodeURIComponent(sharedItem.slug)}`
+  : undefined;
+
+const pageOgImage = sharedItem?.fotos[0]
+  ? buildSeminovoPhotoSrc(sharedItem.fotos[0].pathname)
+  : undefined;
+
+const breadcrumbs = [
+  { label: 'Equipamentos', href: '/equipamentos' },
+  { label: 'Seminovos' },
+];
+
+Astro.response.headers.set('Cache-Control', 'public, max-age=15, s-maxage=30, stale-while-revalidate=120');
+Astro.response.headers.set('Vary', 'Accept-Encoding');
+---
+
+<BaseLayout
+  title={pageTitle}
+  description={pageDescription}
+  ogUrl={pageOgUrl}
+  ogImage={pageOgImage}
+  breadcrumbs={breadcrumbs}
+>
+  <PageHero
+    eyebrow="Equipamentos • Seminovos à Venda"
+    title="Frota seminova com procedência CCG"
+    description="Equipamentos próprios com histórico de manutenção preventiva e preditiva em nossa oficina. Consulte as fotos, especificações e fale diretamente com o vendedor."
+    breadcrumbs={breadcrumbs}
+  >
+    <div class="mt-6 flex flex-wrap gap-2 text-xs">
+      <a
+        href="/equipamentos"
+        class="rounded-lg border border-white/25 bg-white/10 px-3.5 py-2 font-semibold text-white hover:bg-white/20"
+      >
+        &larr; Voltar ao Catálogo de Locação
+      </a>
+      <a
+        href="#orcamento"
+        class="rounded-lg border border-ccg-yellow-400 bg-ccg-yellow-400 px-3.5 py-2 font-extrabold text-ink-primary hover:bg-ccg-yellow-500"
+      >
+        Falar com Vendedor
+      </a>
+    </div>
+  </PageHero>
+
+  <section class="py-12 sm:py-16">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <SeminovosCatalogo
+        client:load
+        initialItems={initialSeminovos}
+        mode="page"
+      />
+    </div>
+  </section>
+
+  <!-- Mesmo contato e caminho da parte de locação -->
+  <section id="orcamento" class="border-t border-border-subtle bg-white py-12 sm:py-16">
+    <div class="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
+      <div class="space-y-6 lg:col-span-5">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-widest text-ccg-green-800">
+            Atendimento Direto com o Vendedor
+          </p>
+          <h2 class="mt-1 font-display text-3xl font-extrabold text-ink-primary">
+            Fale com nossa equipe comercial sobre seminovos
+          </h2>
+          <p class="mt-2 text-sm leading-relaxed text-ink-secondary">
+            Utilize o mesmo canal comercial da locação para agendar vistoria presencial no pátio,
+            solicitar documentação ou negociar condições de compra.
+          </p>
+        </div>
+
+        <div class="rounded-2xl border border-border-subtle bg-surface-canvas p-6">
+          <h3 class="font-display text-lg font-bold text-ink-primary">Canais Diretos</h3>
+          <dl class="mt-4 space-y-4 text-sm">
+            <div>
+              <dt class="text-xs font-bold uppercase tracking-wider text-ink-muted">Pátio / Endereço</dt>
+              <dd class="mt-1 font-medium text-ink-primary">{SITE.address.full}</dd>
+            </div>
+            <div>
+              <dt class="text-xs font-bold uppercase tracking-wider text-ink-muted">Telefones e WhatsApp</dt>
+              <dd class="mt-1 space-y-1">
+                <a href={SITE.phoneLandlineHref} class="block font-bold text-ccg-green-800 hover:underline">
+                  {SITE.phoneLandline} (Fixo)
+                </a>
+                <a
+                  href={buildWhatsAppUrl('Olá! Gostaria de falar com o vendedor sobre os equipamentos seminovos à venda.')}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="block font-bold text-ccg-green-800 hover:underline"
+                >
+                  {SITE.whatsappPrimary.display} (WhatsApp Comercial)
+                </a>
+                <a
+                  href={`https://wa.me/${SITE.whatsappSecondary.e164}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="block font-bold text-ccg-green-800 hover:underline"
+                >
+                  {SITE.whatsappSecondary.display} (WhatsApp)
+                </a>
+              </dd>
+            </div>
+            <div>
+              <dt class="text-xs font-bold uppercase tracking-wider text-ink-muted">E-mail Comercial</dt>
+              <dd class="mt-1">
+                <a href={`mailto:${SITE.emailContratos}`} class="font-semibold text-ccg-green-800 hover:underline">
+                  {SITE.emailContratos}
+                </a>
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+
+      <div class="lg:col-span-7">
+        <OrcamentoForm client:load turnstileSiteKey={turnstileSiteKey} />
+      </div>
+    </div>
+  </section>
+</BaseLayout>
