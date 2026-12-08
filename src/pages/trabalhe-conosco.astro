@@ -51,6 +51,11 @@ const pageOgUrl = sharedVaga
   ? `/trabalhe-conosco?vaga=${encodeURIComponent(sharedVaga.slug)}`
   : undefined;
 
+const pageOgImage = '/images/og-vagas-ccg.jpg';
+const pageOgImageAlt = sharedVaga
+  ? `Vagas CCG — ${sharedVaga.titulo} (${sharedVaga.localidade})`
+  : 'Vagas CCG — Trabalhe Conosco na CCG Construções e Locações';
+
 Astro.response.headers.set('Cache-Control', 'public, max-age=30, s-maxage=60, stale-while-revalidate=300');
 Astro.response.headers.set('Vary', 'Accept-Encoding');
 ---
@@ -59,6 +64,11 @@ Astro.response.headers.set('Vary', 'Accept-Encoding');
   title={pageTitle}
   description={pageDescription}
   ogUrl={pageOgUrl}
+  ogImage={pageOgImage}
+  ogImageAlt={pageOgImageAlt}
+  ogImageWidth={1024}
+  ogImageHeight={1024}
+  ogImageType="image/jpeg"
   breadcrumbs={[{ label: 'Trabalhe Conosco' }]}
 >
   <PageHero

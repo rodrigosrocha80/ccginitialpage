@@ -20,6 +20,10 @@ interface Props {
   canonicalPath?: string;
   ogUrl?: string;
   ogImage?: string;
+  ogImageAlt?: string;
+  ogImageWidth?: number;
+  ogImageHeight?: number;
+  ogImageType?: string;
   breadcrumbs?: { label: string; href?: string }[];
   extraSchema?: Record<string, unknown>[];
   noindex?: boolean;
@@ -31,6 +35,10 @@ const {
   canonicalPath = Astro.url.pathname,
   ogUrl,
   ogImage,
+  ogImageAlt,
+  ogImageWidth,
+  ogImageHeight,
+  ogImageType,
   breadcrumbs,
   extraSchema = [],
   noindex = false,
@@ -38,10 +46,24 @@ const {
 
 const canonicalUrl = new URL(canonicalPath, SITE.domain).toString();
 const resolvedOgUrl = ogUrl ? new URL(ogUrl, SITE.domain).toString() : canonicalUrl;
-const defaultOgImg = await getImage({ src: heroDefault, width: 1200, format: 'jpeg', quality: 80 });
+const defaultOgImg = ogImage
+  ? null
+  : await getImage({ src: heroDefault, width: 1200, format: 'jpeg', quality: 80 });
 const ogImageUrl = ogImage
   ? new URL(ogImage, SITE.domain).toString()
-  : new URL(defaultOgImg.src, SITE.domain).toString();
+  : new URL(defaultOgImg!.src, SITE.domain).toString();
+const resolvedOgImageWidth = ogImage
+  ? ogImageWidth
+  : defaultOgImg?.attributes.width
+    ? Number(defaultOgImg.attributes.width)
+    : undefined;
+const resolvedOgImageHeight = ogImage
+  ? ogImageHeight
+  : defaultOgImg?.attributes.height
+    ? Number(defaultOgImg.attributes.height)
+    : undefined;
+const resolvedOgImageType = ogImage ? ogImageType : 'image/jpeg';
+const resolvedOgImageAlt = ogImageAlt || title;
 
 const logoImg = await getImage({ src: logoCcg, width: 400, format: 'png' });
 const logoUrl = new URL(logoImg.src, SITE.domain).toString();
@@ -191,11 +213,17 @@ const schemaOrg = {
     <meta property="og:url" content={resolvedOgUrl} />
     <meta property="og:site_name" content={SITE.brandShort} />
     <meta property="og:image" content={ogImageUrl} />
+    {ogImageUrl.startsWith('https://') && <meta property="og:image:secure_url" content={ogImageUrl} />}
+    {resolvedOgImageType && <meta property="og:image:type" content={resolvedOgImageType} />}
+    {resolvedOgImageWidth && <meta property="og:image:width" content={String(resolvedOgImageWidth)} />}
+    {resolvedOgImageHeight && <meta property="og:image:height" content={String(resolvedOgImageHeight)} />}
+    {resolvedOgImageAlt && <meta property="og:image:alt" content={resolvedOgImageAlt} />}
 
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImageUrl} />
+    {resolvedOgImageAlt && <meta name="twitter:image:alt" content={resolvedOgImageAlt} />}
 
     <script type="application/ld+json" set:html={JSON.stringify(schemaOrg).replace(/</g, '\\u003c')} />
   </head>
