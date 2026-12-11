@@ -4,7 +4,13 @@ import PageHero from '@/components/PageHero.astro';
 import { SeminovosCatalogo } from '@/components/SeminovosCatalogo';
 import { OrcamentoForm } from '@/components/OrcamentoForm';
 import { listPublicSeminovos } from '@/lib/seminovosDb';
-import { buildSeminovoPhotoSrc, type Seminovo } from '@/lib/seminovosSchema';
+import { type Seminovo } from '@/lib/seminovosSchema';
+import {
+  buildSeminovosOgImageUrl,
+  selectSeminovosForOg,
+  SEMINOVOS_OG_HEIGHT,
+  SEMINOVOS_OG_WIDTH,
+} from '@/lib/seminovosOg';
 import { SITE, buildWhatsAppUrl } from '@/lib/site';
 
 export const prerender = false;
@@ -34,9 +40,15 @@ const pageOgUrl = sharedItem
   ? `/equipamentos/seminovos?item=${encodeURIComponent(sharedItem.slug)}`
   : undefined;
 
-const pageOgImage = sharedItem?.fotos[0]
-  ? buildSeminovoPhotoSrc(sharedItem.fotos[0].pathname)
-  : undefined;
+const ogSelection = selectSeminovosForOg(initialSeminovos, sharedItem);
+const pageOgImage = buildSeminovosOgImageUrl(
+  ogSelection,
+  ogSelection.mode === 'item' ? sharedItem?.slug : undefined
+);
+const pageOgImageAlt = pageOgImage ? ogSelection.alt : undefined;
+const pageOgImageWidth = pageOgImage ? SEMINOVOS_OG_WIDTH : undefined;
+const pageOgImageHeight = pageOgImage ? SEMINOVOS_OG_HEIGHT : undefined;
+const pageOgImageType = pageOgImage ? 'image/jpeg' : undefined;
 
 const breadcrumbs = [
   { label: 'Equipamentos', href: '/equipamentos' },
@@ -52,6 +64,10 @@ Astro.response.headers.set('Vary', 'Accept-Encoding');
   description={pageDescription}
   ogUrl={pageOgUrl}
   ogImage={pageOgImage}
+  ogImageAlt={pageOgImageAlt}
+  ogImageWidth={pageOgImageWidth}
+  ogImageHeight={pageOgImageHeight}
+  ogImageType={pageOgImageType}
   breadcrumbs={breadcrumbs}
 >
   <PageHero
